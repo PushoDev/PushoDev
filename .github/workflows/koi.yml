@@ -1,5 +1,5 @@
 # Draws my daily koi with yalongwastaken/git-koi (MIT) and commits koi/koi.gif.
-# Embedded in README.md / README.en.md as <img src="koi/koi.gif">.
+# Shown in README.md / README.en.md inside the pond published on the 'estanque' branch.
 name: Koi
 
 on:
@@ -8,7 +8,7 @@ on:
     - cron: "20 0 * * *"
   workflow_dispatch:
   push:
-    paths: [.github/workflows/koi.yml]
+    paths: [.github/workflows/koi.yml, .github/scripts/estanque.py, 'perfil/plantillas/**']
 
 permissions:
   contents: write
@@ -36,3 +36,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --quiet --message "koi: draw the day's koi"
           git push --quiet
+      # Single-commit branch, overwritten every night so the history does not grow.
+      - name: Publish the pond with today's koi
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/scripts/estanque.py salida
+          cd salida
+          git init --quiet
+          git checkout --quiet -b estanque
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --quiet -m "estanque: koi of the day"
+          git push --quiet --force "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" estanque
